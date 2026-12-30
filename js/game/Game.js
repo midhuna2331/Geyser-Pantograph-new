@@ -1,5 +1,6 @@
 import { Player } from './Player.js';
 import { Shard, Drone, Particle } from './Entities.js';
+import { Environment } from './Environment.js';
 import { circleIntersects, distance, randomRange } from '../utils/math.js';
 
 const STORAGE_KEY = 'aether_drift_high_score';
@@ -25,10 +26,10 @@ export class Game {
     this.elapsed = 0;
 
     this.player = new Player(width / 2, height / 2);
+    this.environment = new Environment(width, height);
     this.shards = [];
     this.drones = [];
     this.particles = [];
-    this.stars = this.createStarfield(56);
 
     this.syncUI();
   }
@@ -134,6 +135,8 @@ export class Game {
   }
 
   update(dt) {
+    this.environment.update(dt);
+
     if (this.input.consumePress('KeyM')) {
       const muted = this.audio.toggleMute();
       this.ui.setMuted(muted);
@@ -243,7 +246,7 @@ export class Game {
   }
 
   render(ctx, width, height) {
-    this.renderBackground(ctx, width, height);
+    this.environment.render(ctx, width, height);
 
     for (const shard of this.shards) {
       shard.render(ctx);
