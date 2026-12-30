@@ -80,6 +80,8 @@ export class PantographRig {
     this.hazardsEnabled = false;
     this.hazardLevel = 1;
     this.hazardCooldown = 0;
+    this.bladeAngle = 0;
+    this.bladeSpeed = 0;
     this.eruptions = [
       { u: 0.34, baseU: 0.34, driftAmp: 0, driftSpeed: 0, halfWidth: 0.065, timer: 0, period: 5.4, state: 'idle' },
       { u: 0.68, baseU: 0.68, driftAmp: 0, driftSpeed: 0, halfWidth: 0.065, timer: 2.7, period: 5.4, state: 'idle' },
@@ -89,6 +91,7 @@ export class PantographRig {
   setHazardsEnabled(enabled, level = 1) {
     this.hazardsEnabled = Boolean(enabled);
     this.hazardLevel = Math.max(1, Number(level) || 1);
+    this.bladeSpeed = this.hazardLevel >= 4 ? 1.85 : this.hazardLevel === 3 ? 1.15 : 0;
     const period = this.hazardLevel >= 4 ? 3.6 : this.hazardLevel === 3 ? 4.3 : 5.4;
     const driftAmp = this.hazardLevel >= 4 ? 0.14 : this.hazardLevel === 3 ? 0.09 : 0;
     const driftSpeed = this.hazardLevel >= 4 ? 1.15 : this.hazardLevel === 3 ? 0.72 : 0;
@@ -351,6 +354,27 @@ export class PantographRig {
           this.onHazardHit();
         }
       }
+
+      // Rotating mechanical brass obstacle (Levels 3 & 4)
+      if (this.bladeSpeed > 0) {
+        this.bladeAngle += this.bladeSpeed * dt;
+        const cx = bp.x + bp.w * 0.5;
+        const cy = bp.y + bp.h * 0.5;
+        const halfLen = Math.min(bp.w, bp.h) * 0.34;
+        const ax = cx + Math.cos(this.bladeAngle) * halfLen;
+        const ay = cy + Math.sin(this.bladeAngle) * halfLen;
+        const bx = cx - Math.cos(this.bladeAngle) * halfLen;
+        const by = cy - Math.sin(this.bladeAngle) * halfLen;
+
+        if (
+          this.hazardCooldown <= 0 &&
+          (this.isDrawing || this.autoTrace) &&
+          pointToSegmentDistance(this.stylusP.x, this.stylusP.y, ax, ay, bx, by) <= 7
+        ) {
+          this.hazardCooldown = 1.1;
+          this.onHazardHit();
+        }
+      }
     }
 
     if (this.autoTrace) {
@@ -411,6 +435,43 @@ export class PantographRig {
       const ww = e.halfWidth * 2 * w.w;
       ctx.fillRect(wx, w.y + 2, ww, w.h - 4);
       ctx.strokeRect(wx, w.y + 2, ww, w.h - 4);
+      ctx.restore();
+    }
+
+    // Rotating mechanical brass obstacle bar (Levels 3 & 4)
+    if (this.bladeSpeed > 0) {
+      const mcx = bp.x + bp.w * 0.5;
+      const mcy = bp.y + bp.h * 0.5;
+      const mHalf = Math.min(bp.w, bp.h) * 0.34;
+      const cos = Math.cos(this.bladeAngle);
+      const sin = Math.sin(this.bladeAngle);
+
+      ctx.save();
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.shadowColor = '#f43f5e';
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.moveTo(mcx - cos * mHalf, mcy - sin * mHalf);
+      ctx.lineTo(mcx + cos * mHalf, mcy + sin * mHalf);
+      ctx.stroke();
+
+      // Enlarged giant-wall rotating bar
+      const wcx = w.x + w.w * 0.5;
+      const wcy = w.y + w.h * 0.5;
+      const wHalf = Math.min(w.w, w.h) * 0.34;
+      ctx.lineWidth = 9;
+      ctx.beginPath();
+      ctx.moveTo(wcx - cos * wHalf, wcy - sin * wHalf);
+      ctx.lineTo(wcx + cos * wHalf, wcy + sin * wHalf);
+      ctx.stroke();
+
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath();
+      ctx.arc(mcx, mcy, 4.5, 0, Math.PI * 2);
+      ctx.arc(wcx, wcy, 9, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
   }
