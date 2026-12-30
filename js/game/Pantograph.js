@@ -78,18 +78,29 @@ export class PantographRig {
 
     // Active eruption pressure cycles (enabled on levels >= 2)
     this.hazardsEnabled = false;
+    this.hazardLevel = 1;
     this.hazardCooldown = 0;
     this.eruptions = [
-      { u: 0.34, halfWidth: 0.065, timer: 0, period: 5.4, state: 'idle' },
-      { u: 0.68, halfWidth: 0.065, timer: 2.7, period: 5.4, state: 'idle' },
+      { u: 0.34, baseU: 0.34, driftAmp: 0, driftSpeed: 0, halfWidth: 0.065, timer: 0, period: 5.4, state: 'idle' },
+      { u: 0.68, baseU: 0.68, driftAmp: 0, driftSpeed: 0, halfWidth: 0.065, timer: 2.7, period: 5.4, state: 'idle' },
     ];
   }
 
-  setHazardsEnabled(enabled) {
+  setHazardsEnabled(enabled, level = 1) {
     this.hazardsEnabled = Boolean(enabled);
-    if (!this.hazardsEnabled) {
-      for (const e of this.eruptions) e.state = 'idle';
-    }
+    this.hazardLevel = Math.max(1, Number(level) || 1);
+    const period = this.hazardLevel >= 4 ? 3.6 : this.hazardLevel === 3 ? 4.3 : 5.4;
+    const driftAmp = this.hazardLevel >= 4 ? 0.14 : this.hazardLevel === 3 ? 0.09 : 0;
+    const driftSpeed = this.hazardLevel >= 4 ? 1.15 : this.hazardLevel === 3 ? 0.72 : 0;
+
+    this.eruptions.forEach((e, idx) => {
+      e.period = period;
+      e.timer = idx * (period * 0.5);
+      e.driftAmp = driftAmp;
+      e.driftSpeed = driftSpeed;
+      e.u = e.baseU;
+      if (!this.hazardsEnabled) e.state = 'idle';
+    });
   }
 
   setBlueprint(level) {
@@ -317,8 +328,17 @@ export class PantographRig {
 
       for (const e of this.eruptions) {
         e.timer = (e.timer + dt) % e.period;
-        if (e.timer < 2.2) e.state = 'idle';
-        else if (e.timer < 3.5) e.state = 'warning';
+        if (e.driftAmp > 0) {
+          e.u = clamp(
+            e.baseU + Math.sin(e.timer * e.driftSpeed * 1.4) * e.driftAmp,
+            0.12,
+            0.88
+          );
+        }
+        const warnAt = e.period * 0.42;
+        const eruptAt = e.period * 0.65;
+        if (e.timer < warnAt) e.state = 'idle';
+        else if (e.timer < eruptAt) e.state = 'warning';
         else e.state = 'erupting';
 
         if (

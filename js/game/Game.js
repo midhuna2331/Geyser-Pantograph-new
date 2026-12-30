@@ -48,7 +48,8 @@ export class Game {
       },
       onBlueprintComplete: (_bp, accuracy) => {
         if (this.state !== GameState.PLAYING) return;
-        const cleanPass = accuracy >= 60;
+        const minAcc = this.level >= 4 ? 75 : this.level === 3 ? 68 : 60;
+        const cleanPass = accuracy >= minAcc;
         if (cleanPass) {
           this.combo += 1;
           this.multiplier = Math.min(5, 1 + Math.floor(this.combo / 2));
@@ -132,7 +133,7 @@ export class Game {
     this.score = 0;
     this.level = Math.max(1, Number(startLevel) || 1);
     this.elapsed = 0;
-    this.timeLeft = 60;
+    this.timeLeft = this.level >= 4 ? 42 : this.level === 3 ? 48 : this.level === 2 ? 55 : 60;
     this.combo = 0;
     this.multiplier = 1;
     this.floatingTexts = [];
@@ -140,7 +141,7 @@ export class Game {
 
     this.player.reset(this.bounds.width / 2, this.bounds.height / 2);
     this.pantograph.setBlueprint(this.level);
-    this.pantograph.setHazardsEnabled(this.level >= 2);
+    this.pantograph.setHazardsEnabled(this.level >= 2, this.level);
     this.shards = [];
     this.drones = [];
     this.particles = [];
