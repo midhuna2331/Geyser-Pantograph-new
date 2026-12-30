@@ -66,6 +66,8 @@ export class PantographRig {
     // Current solved joint positions
     this.joints = this.solveLinkage(this.stylusP.x, this.stylusP.y);
     this.steamTimer = 0;
+    this.sparks = [];
+    this.jointSpin = 0;
 
     // Blueprint tracing & validation state
     this.blueprintData = getBlueprintForLevel(1);
@@ -250,6 +252,20 @@ export class PantographRig {
         this.currentMiniStroke.push({ x: this.stylusP.x, y: this.stylusP.y });
         this.currentWallStroke.push({ x: this.joints.Q.x, y: this.joints.Q.y });
 
+        // Emit subtle arcane engraving sparks at giant stylus Q
+        if (this.sparks.length < 40) {
+          const angle = Math.random() * Math.PI * 2;
+          const spd = 28 + Math.random() * 68;
+          this.sparks.push({
+            x: this.joints.Q.x,
+            y: this.joints.Q.y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd,
+            life: 0.45 + Math.random() * 0.25,
+            color: this.offPathWarning ? '#fb7185' : '#5eead4',
+          });
+        }
+
         // Keep stroke history bounded for smooth 60fps
         if (this.currentMiniStroke.length > 260) {
           this.currentMiniStroke.shift();
@@ -320,6 +336,14 @@ export class PantographRig {
   }
 
   update(dt) {
+    this.jointSpin += dt * 1.4;
+    for (const s of this.sparks) {
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.life -= dt;
+    }
+    this.sparks = this.sparks.filter((s) => s.life > 0);
+
     if (this.completionBannerTimer > 0) {
       this.completionBannerTimer = Math.max(0, this.completionBannerTimer - dt);
     }
@@ -789,6 +813,15 @@ export class PantographRig {
     ctx.lineWidth = 2.5;
     ctx.strokeStyle = '#2dd4bf';
     ctx.stroke();
+
+    // Glowing engraving sparks
+    for (const s of this.sparks) {
+      ctx.globalAlpha = Math.max(0, Math.min(1, s.life * 2));
+      ctx.fillStyle = s.color;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 }
