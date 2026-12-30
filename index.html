@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aether Drift — HTML5 Canvas Game</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="hud" aria-label="Game status">
+      <div class="hud-group">
+        <div class="hud-item">
+          <span class="hud-label">Score</span>
+          <span id="score" class="hud-value">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Best</span>
+          <span id="high-score" class="hud-value">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Level</span>
+          <span id="level" class="hud-value">1</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="mute-btn" class="icon-btn" type="button" aria-label="Toggle sound" title="Toggle sound (M)">
+          <span id="mute-icon">SFX: On</span>
+        </button>
+        <button id="pause-btn" class="icon-btn" type="button" aria-label="Pause game" title="Pause (P)">
+          Pause
+        </button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <canvas id="game-canvas" width="960" height="540" aria-label="Aether Drift game canvas"></canvas>
+
+      <!-- Menu Overlay -->
+      <section id="menu-overlay" class="overlay visible" aria-live="polite">
+        <div class="panel">
+          <p class="eyebrow">HTML5 Canvas Starter</p>
+          <h1>Aether Drift</h1>
+          <p class="subtitle">
+            Collect glowing energy shards and dodge drifting drones.
+            Dash with <kbd>Space</kbd> for a brief burst of speed.
+          </p>
+          <div class="controls-grid">
+            <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / Arrows</div>
+            <div>Move</div>
+            <div><kbd>Space</kbd></div>
+            <div>Dash</div>
+            <div><kbd>P</kbd></div>
+            <div>Pause</div>
+            <div><kbd>M</kbd></div>
+            <div>Mute SFX</div>
+          </div>
+          <button id="start-btn" class="primary-btn" type="button">Start Game</button>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="pause-overlay" class="overlay" aria-live="polite">
+        <div class="panel">
+          <h2>Paused</h2>
+          <p class="subtitle">Take a breather. Ready when you are.</p>
+          <div class="button-row">
+            <button id="resume-btn" class="primary-btn" type="button">Resume</button>
+            <button id="restart-pause-btn" class="secondary-btn" type="button">Restart</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Overlay -->
+      <section id="gameover-overlay" class="overlay" aria-live="polite">
+        <div class="panel">
+          <p class="eyebrow danger">Signal Lost</p>
+          <h2>Game Over</h2>
+          <div class="summary-stats">
+            <div>
+              <span class="hud-label">Score</span>
+              <span id="final-score" class="hud-value large">0</span>
+            </div>
+            <div>
+              <span class="hud-label">Best</span>
+              <span id="final-best" class="hud-value large">0</span>
+            </div>
+          </div>
+          <button id="restart-btn" class="primary-btn" type="button">Play Again</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

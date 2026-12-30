@@ -1,0 +1,273 @@
+import { Player } from './Player.js';
+import { Shard, Drone, Particle } from './Entities.js';
+import { circleIntersects, distance, randomRange } from '../utils/math.js';
+
+const STORAGE_KEY = 'aether_drift_high_score';
+
+export const GameState = {
+  MENU: 'menu',
+  PLAYING: 'playing',
+  PAUSED: 'paused',
+  GAME_OVER: 'gameover',
+};
+
+export class Game {
+  constructor({ width, height, input, audio, ui }) {
+    this.bounds = { width, height };
+    this.input = input;
+    this.audio = audio;
+    this.ui = ui;
+
+    this.state = GameState.MENU;
+    this.score = 0;
+    this.level = 1;
+    this.highScore = this.loadHighScore();
+    this.elapsed = 0;
+
+    this.player = new Player(width / 2, height / 2);
+    this.shards = [];
+    this.drones = [];
+    this.particles = [];
+    this.stars = this.createStarfield(56);
+
+    this.syncUI();
+  }
+
+  loadHighScore() {
+    try {
+      const saved = Number(localStorage.getItem(STORAGE_KEY));
+      return Number.isFinite(saved) && saved > 0 ? saved : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  saveHighScore() {
+    try {
+      localStorage.setItem(STORAGE_KEY, String(this.highScore));
+    } catch {
+      // Ignore storage errors (private browsing / restricted storage)
+    }
+  }
+
+  createStarfield(count) {
+    return Array.from({ length: count }, () => ({
+      x: randomRange(0, this.bounds.width),
+      y: randomRange(0, this.bounds.height),
+      r: randomRange(0.8, 2.2),
+      alpha: randomRange(0.18, 0.65),
+    }));
+  }
+
+  startNewGame() {
+    this.audio.unlock();
+    this.state = GameState.PLAYING;
+    this.score = 0;
+    this.level = 1;
+    this.elapsed = 0;
+
+    this.player.reset(this.bounds.width / 2, this.bounds.height / 2);
+    this.shards = [];
+    this.drones = [];
+    this.particles = [];
+
+    this.spawnShard();
+    this.spawnShard();
+    this.spawnDrone();
+    this.spawnDrone();
+
+    this.syncUI();
+  }
+
+  togglePause() {
+    if (this.state === GameState.PLAYING) {
+      this.state = GameState.PAUSED;
+      this.syncUI();
+    } else if (this.state === GameState.PAUSED) {
+      this.state = GameState.PLAYING;
+      this.syncUI();
+    }
+  }
+
+  spawnShard() {
+    const pad = 42;
+    let x = this.bounds.width / 2;
+    let y = this.bounds.height / 2;
+
+    for (let i = 0; i < 20; i++) {
+      x = randomRange(pad, this.bounds.width - pad);
+      y = randomRange(pad, this.bounds.height - pad);
+      if (distance(x, y, this.player.x, this.player.y) > 90) break;
+    }
+
+    this.shards.push(new Shard(x, y));
+  }
+
+  spawnDrone() {
+    const pad = 40;
+    let x = pad;
+    let y = pad;
+
+    for (let i = 0; i < 24; i++) {
+      x = randomRange(pad, this.bounds.width - pad);
+      y = randomRange(pad, this.bounds.height - pad);
+      if (distance(x, y, this.player.x, this.player.y) > 170) break;
+    }
+
+    const baseSpeed = 105 + this.level * 18;
+    const angle = randomRange(0, Math.PI * 2);
+    this.drones.push(
+      new Drone(
+        x,
+        y,
+        Math.cos(angle) * baseSpeed,
+        Math.sin(angle) * baseSpeed,
+        randomRange(12, 16)
+      )
+    );
+  }
+
+  emitBurst(x, y, color, count = 14) {
+    for (let i = 0; i < count; i++) {
+      this.particles.push(new Particle(x, y, color));
+    }
+  }
+
+  update(dt) {
+    if (this.input.consumePress('KeyM')) {
+      const muted = this.audio.toggleMute();
+      this.ui.setMuted(muted);
+    }
+
+    if (this.input.consumePress('KeyP')) {
+      this.togglePause();
+    }
+
+    if (this.state !== GameState.PLAYING) {
+      this.input.clearFrame();
+      return;
+    }
+
+    this.elapsed += dt;
+    const move = this.input.getMovementVector();
+
+    if (this.input.consumePress('Space')) {
+      if (this.player.tryDash(move.x, move.y)) {
+        this.audio.playDash();
+        this.emitBurst(this.player.x, this.player.y, '#34d399', 8);
+      }
+    }
+
+    this.player.update(dt, move, this.bounds);
+
+    for (const shard of this.shards) {
+      shard.update(dt);
+    }
+
+    for (const drone of this.drones) {
+      drone.update(dt, this.bounds);
+    }
+
+    for (const particle of this.particles) {
+      particle.update(dt);
+    }
+    this.particles = this.particles.filter((p) => p.life > 0);
+
+    // Collect shards
+    for (let i = this.shards.length - 1; i >= 0; i--) {
+      const shard = this.shards[i];
+      if (circleIntersects(this.player, shard)) {
+        this.shards.splice(i, 1);
+        this.score += 10;
+        this.audio.playCollect();
+        this.emitBurst(shard.x, shard.y, '#34d399', 14);
+
+        if (this.score > this.highScore) {
+          this.highScore = this.score;
+          this.saveHighScore();
+        }
+
+        const nextLevel = 1 + Math.floor(this.score / 50);
+        if (nextLevel > this.level) {
+          this.level = nextLevel;
+          this.audio.playLevelUp();
+          this.spawnDrone();
+        }
+
+        this.spawnShard();
+        this.syncUI();
+      }
+    }
+
+    // Check drone collisions
+    for (const drone of this.drones) {
+      if (circleIntersects(this.player, drone)) {
+        this.audio.playHit();
+        this.emitBurst(this.player.x, this.player.y, '#fb7185', 26);
+        this.state = GameState.GAME_OVER;
+        this.syncUI();
+        break;
+      }
+    }
+
+    this.input.clearFrame();
+  }
+
+  renderBackground(ctx, width, height) {
+    ctx.fillStyle = '#050811';
+    ctx.fillRect(0, 0, width, height);
+
+    // Subtle grid
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.05)';
+    ctx.lineWidth = 1;
+    const step = 48;
+
+    ctx.beginPath();
+    for (let x = step; x < width; x += step) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, height);
+    }
+    for (let y = step; y < height; y += step) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(width, y);
+    }
+    ctx.stroke();
+
+    // Starfield
+    for (const star of this.stars) {
+      ctx.fillStyle = `rgba(226, 232, 240, ${star.alpha})`;
+      ctx.beginPath();
+      ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  render(ctx, width, height) {
+    this.renderBackground(ctx, width, height);
+
+    for (const shard of this.shards) {
+      shard.render(ctx);
+    }
+
+    for (const drone of this.drones) {
+      drone.render(ctx);
+    }
+
+    if (this.state !== GameState.GAME_OVER) {
+      this.player.render(ctx);
+    }
+
+    for (const particle of this.particles) {
+      particle.render(ctx);
+    }
+  }
+
+  syncUI() {
+    this.ui.updateStats({
+      score: this.score,
+      highScore: this.highScore,
+      level: this.level,
+    });
+    this.ui.setState(this.state);
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "aether-drift-canvas-game",
+  "version": "1.0.0",
+  "description": "A clean, modular HTML5 Canvas, JavaScript (ES Modules), and CSS starter game project.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
