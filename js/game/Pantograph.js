@@ -75,6 +75,7 @@ export class PantographRig {
     this.accuracy = 100;
     this.completed = false;
     this.completionBannerTimer = 0;
+    this.offPathWarning = false;
 
     // Active eruption pressure cycles (enabled on levels >= 2)
     this.hazardsEnabled = false;
@@ -118,6 +119,7 @@ export class PantographRig {
     this.accuracy = 100;
     this.completed = false;
     this.completionBannerTimer = 0;
+    this.offPathWarning = false;
     this.clearDrawings();
   }
 
@@ -163,6 +165,7 @@ export class PantographRig {
     }
 
     if (Number.isFinite(minEdgeDist)) {
+      this.offPathWarning = minEdgeDist > 26;
       const sampleScore = clamp(1 - minEdgeDist / 26, 0, 1) * 100;
       this.accuracySamples += 1;
       this.accuracySum += sampleScore;
@@ -761,16 +764,17 @@ export class PantographRig {
     this.renderJoint(ctx, B, 7.5, '#fbbf24'); // Inner scale pivot
     this.renderJoint(ctx, C, 6.5, '#fbbf24'); // Parallel guide pivot
 
-    // Miniature amber tracing stylus P
+    // Miniature tracing stylus P (shifts coral-red when off-path)
     ctx.save();
-    ctx.shadowColor = '#fbbf24';
+    const stylusColor = this.offPathWarning ? '#fb7185' : '#f59e0b';
+    ctx.shadowColor = stylusColor;
     ctx.shadowBlur = 16;
     ctx.beginPath();
     ctx.arc(P.x, P.y, 7, 0, Math.PI * 2);
-    ctx.fillStyle = '#fef3c7';
+    ctx.fillStyle = this.offPathWarning ? '#ffe4e6' : '#fef3c7';
     ctx.fill();
     ctx.lineWidth = 2;
-    ctx.strokeStyle = '#f59e0b';
+    ctx.strokeStyle = stylusColor;
     ctx.stroke();
     ctx.restore();
 
