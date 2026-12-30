@@ -409,16 +409,17 @@ export class PantographRig {
     if (!this.hazardsEnabled) return;
     const bp = this.blueprint;
     const w = this.wall;
+    const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.012);
 
     for (const e of this.eruptions) {
       if (e.state === 'idle') continue;
       const isErupting = e.state === 'erupting';
       const fill = isErupting
-        ? 'rgba(249, 115, 22, 0.34)'
-        : 'rgba(251, 191, 36, 0.14)';
+        ? `rgba(249, 115, 22, ${0.28 + pulse * 0.14})`
+        : `rgba(251, 191, 36, ${0.09 + pulse * 0.09})`;
       const stroke = isErupting
-        ? 'rgba(251, 113, 133, 0.85)'
-        : 'rgba(251, 191, 36, 0.55)';
+        ? 'rgba(251, 113, 133, 0.92)'
+        : `rgba(251, 191, 36, ${0.48 + pulse * 0.35})`;
 
       // Miniature blueprint pressure band
       const bx = bp.x + (e.u - e.halfWidth) * bp.w;
@@ -426,7 +427,8 @@ export class PantographRig {
       ctx.save();
       ctx.fillStyle = fill;
       ctx.strokeStyle = stroke;
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = isErupting ? 1.8 : 1.2;
+      if (!isErupting) ctx.setLineDash([4, 4]);
       ctx.fillRect(bx, bp.y + 2, bw, bp.h - 4);
       ctx.strokeRect(bx, bp.y + 2, bw, bp.h - 4);
 
@@ -435,6 +437,27 @@ export class PantographRig {
       const ww = e.halfWidth * 2 * w.w;
       ctx.fillRect(wx, w.y + 2, ww, w.h - 4);
       ctx.strokeRect(wx, w.y + 2, ww, w.h - 4);
+      ctx.setLineDash([]);
+
+      if (isErupting) {
+        // Animated rising steam barrier bands inside the erupting jet
+        const offset = (performance.now() * 0.18) % 44;
+        ctx.fillStyle = 'rgba(255, 237, 213, 0.24)';
+        for (let y = w.y + w.h - offset; y > w.y + 8; y -= 44) {
+          ctx.fillRect(wx + 6, y, ww - 12, 10);
+        }
+        // Glowing geyser nozzle base
+        ctx.fillStyle = '#fb923c';
+        ctx.beginPath();
+        ctx.ellipse(wx + ww * 0.5, w.y + w.h - 4, ww * 0.45, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Clear warning label
+        ctx.fillStyle = `rgba(254, 243, 199, ${0.65 + pulse * 0.35})`;
+        ctx.font = '800 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('▲ WARN', wx + ww * 0.5, w.y + 20);
+      }
       ctx.restore();
     }
 
