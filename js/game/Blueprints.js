@@ -1,0 +1,108 @@
+/**
+ * Normalized blueprint definitions (u, v in [0, 1] inside the miniature tablet).
+ * Each blueprint contains:
+ *  - nodes: [{ u, v }]
+ *  - edges: [[i, j], ...] connecting node indices
+ *  - closed: whether the path forms a loop
+ */
+export const BLUEPRINTS = [
+  {
+    id: 1,
+    name: 'Aether Triangle',
+    nodes: [
+      { u: 0.5, v: 0.16 },
+      { u: 0.82, v: 0.8 },
+      { u: 0.18, v: 0.8 },
+      { u: 0.5, v: 0.56 },
+    ],
+    edges: [
+      [0, 1],
+      [1, 2],
+      [2, 0],
+      [0, 3],
+      [1, 3],
+      [2, 3],
+    ],
+  },
+  {
+    id: 2,
+    name: 'Hexagonal Seal',
+    nodes: [
+      { u: 0.5, v: 0.14 },
+      { u: 0.82, v: 0.34 },
+      { u: 0.82, v: 0.68 },
+      { u: 0.5, v: 0.86 },
+      { u: 0.18, v: 0.68 },
+      { u: 0.18, v: 0.34 },
+    ],
+    edges: [
+      [0, 1],
+      [1, 2],
+      [2, 3],
+      [3, 4],
+      [4, 5],
+      [5, 0],
+      [0, 3],
+      [1, 4],
+    ],
+  },
+  {
+    id: 3,
+    name: 'Diamond Star',
+    nodes: [
+      { u: 0.5, v: 0.12 },
+      { u: 0.64, v: 0.36 },
+      { u: 0.86, v: 0.5 },
+      { u: 0.64, v: 0.64 },
+      { u: 0.5, v: 0.88 },
+      { u: 0.36, v: 0.64 },
+      { u: 0.14, v: 0.5 },
+      { u: 0.36, v: 0.36 },
+    ],
+    edges: [
+      [0, 1], [1, 2], [2, 3], [3, 4],
+      [4, 5], [5, 6], [6, 7], [7, 0],
+      [0, 4], [2, 6],
+    ],
+  },
+  {
+    id: 4,
+    name: 'Storm Conduit',
+    nodes: [
+      { u: 0.14, v: 0.72 },
+      { u: 0.28, v: 0.24 },
+      { u: 0.44, v: 0.72 },
+      { u: 0.58, v: 0.22 },
+      { u: 0.74, v: 0.68 },
+      { u: 0.86, v: 0.26 },
+    ],
+    edges: [
+      [0, 1],
+      [1, 2],
+      [2, 3],
+      [3, 4],
+      [4, 5],
+    ],
+  },
+];
+
+export function getBlueprintForLevel(level) {
+  const idx = (Math.max(1, Number(level) || 1) - 1) % BLUEPRINTS.length;
+  return BLUEPRINTS[idx];
+}
+
+/**
+ * Shortest distance from point (px, py) to line segment (ax, ay)-(bx, by).
+ */
+export function pointToSegmentDistance(px, py, ax, ay, bx, by) {
+  const vx = bx - ax;
+  const vy = by - ay;
+  const wx = px - ax;
+  const wy = py - ay;
+  const lenSq = vx * vx + vy * vy;
+  if (lenSq <= 0.0001) return Math.hypot(px - ax, py - ay);
+  const t = Math.max(0, Math.min(1, (wx * vx + wy * vy) / lenSq));
+  const projX = ax + t * vx;
+  const projY = ay + t * vy;
+  return Math.hypot(px - projX, py - projY);
+}

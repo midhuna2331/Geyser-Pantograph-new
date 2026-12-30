@@ -28,7 +28,28 @@ export class Game {
 
     this.player = new Player(width / 2, height / 2);
     this.environment = new Environment(width, height);
-    this.pantograph = new PantographRig({ width, height });
+    this.pantograph = new PantographRig({
+      width,
+      height,
+      onNodeValidated: () => {
+        if (this.state === GameState.PLAYING) {
+          this.score += 5;
+          this.audio.playCollect();
+          this.syncUI();
+        }
+      },
+      onBlueprintComplete: (_bp, accuracy) => {
+        if (this.state === GameState.PLAYING) {
+          this.score += Math.round(25 + accuracy * 0.5);
+          if (this.score > this.highScore) {
+            this.highScore = this.score;
+            this.saveHighScore();
+          }
+          this.audio.playLevelUp();
+          this.syncUI();
+        }
+      },
+    });
     this.shards = [];
     this.drones = [];
     this.particles = [];
@@ -70,6 +91,7 @@ export class Game {
     this.elapsed = 0;
 
     this.player.reset(this.bounds.width / 2, this.bounds.height / 2);
+    this.pantograph.setBlueprint(this.level);
     this.shards = [];
     this.drones = [];
     this.particles = [];

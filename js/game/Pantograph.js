@@ -1,4 +1,5 @@
 import { clamp } from '../utils/math.js';
+import { getBlueprintForLevel, pointToSegmentDistance } from './Blueprints.js';
 
 /**
  * Accurate 4-bar parallelogram pantograph rig.
@@ -16,9 +17,11 @@ import { clamp } from '../utils/math.js';
  * movement P scaled by exact factor k.
  */
 export class PantographRig {
-  constructor({ width, height }) {
+  constructor({ width, height, onNodeValidated, onBlueprintComplete } = {}) {
     this.width = width;
     this.height = height;
+    this.onNodeValidated = onNodeValidated || (() => {});
+    this.onBlueprintComplete = onBlueprintComplete || (() => {});
 
     // Fixed steam-pivot anchor on the left-lower basin wall
     this.anchor = { x: 118, y: 406 };
@@ -59,6 +62,86 @@ export class PantographRig {
     // Current solved joint positions
     this.joints = this.solveLinkage(this.stylusP.x, this.stylusP.y);
     this.steamTimer = 0;
+
+    // Blueprint tracing & validation state
+    this.blueprintData = getBlueprintForLevel(1);
+    this.validatedNodes = new Set();
+    this.accuracySamples = 0;
+    this.accuracySum = 0;
+    this.accuracy = 100;
+    this.completed = false;
+    this.completionBannerTimer = 0;
+  }
+
+  setBlueprint(level) {
+    this.blueprintData = getBlueprintForLevel(level);
+    this.resetProgress();
+  }
+
+  resetProgress() {
+    this.validatedNodes.clear();
+    this.accuracySamples = 0;
+    this.accuracySum = 0;
+    this.accuracy = 100;
+    this.completed = false;
+    this.completionBannerTimer = 0;
+    this.clearDrawings();
+  }
+
+  getMiniNodes() {
+    const bp = this.blueprint;
+    const pad = 12;
+    return this.blueprintData.nodes.map((n) => ({
+      x: bp.x + pad + n.u * (bp.w - pad * 2),
+      y: bp.y + pad + n.v * (bp.h - pad * 2),
+    }));
+  }
+
+  projectToWall(pt) {
+    const O = this.anchor;
+    const k = this.scale;
+    return {
+      x: O.x + k * (pt.x - O.x),
+      y: O.y + k * (pt.y - O.y),
+    };
+  }
+
+  validateTracing(px, py) {
+    const nodes = this.getMiniNodes();
+    const hitRadius = 15;
+
+    // Validate nodes when stylus passes over them
+    for (let i = 0; i < nodes.length; i++) {
+      if (this.validatedNodes.has(i)) continue;
+      if (Math.hypot(px - nodes[i].x, py - nodes[i].y) <= hitRadius) {
+        this.validatedNodes.add(i);
+        this.onNodeValidated(i, this.validatedNodes.size, nodes.length);
+      }
+    }
+
+    // Real-time accuracy against nearest target edge
+    let minEdgeDist = Infinity;
+    for (const [aIdx, bIdx] of this.blueprintData.edges) {
+      const a = nodes[aIdx];
+      const b = nodes[bIdx];
+      if (!a || !b) continue;
+      const d = pointToSegmentDistance(px, py, a.x, a.y, b.x, b.y);
+      if (d < minEdgeDist) minEdgeDist = d;
+    }
+
+    if (Number.isFinite(minEdgeDist)) {
+      const sampleScore = clamp(1 - minEdgeDist / 26, 0, 1) * 100;
+      this.accuracySamples += 1;
+      this.accuracySum += sampleScore;
+      this.accuracy = Math.round(this.accuracySum / this.accuracySamples);
+    }
+
+    // Completion recognition when all nodes are validated
+    if (!this.completed && nodes.length > 0 && this.validatedNodes.size === nodes.length) {
+      this.completed = true;
+      this.completionBannerTimer = 2.6;
+      this.onBlueprintComplete(this.blueprintData, this.accuracy);
+    }
   }
 
   setScale(nextScale) {
@@ -98,6 +181,8 @@ export class PantographRig {
     this.joints = this.solveLinkage(this.stylusP.x, this.stylusP.y);
 
     if (this.isDrawing || this.autoTrace) {
+      this.validateTracing(this.stylusP.x, this.stylusP.y);
+
       if (startNew || !this.currentMiniStroke) {
         this.currentMiniStroke = [];
         this.currentWallStroke = [];
@@ -180,6 +265,10 @@ export class PantographRig {
   }
 
   update(dt) {
+    if (this.completionBannerTimer > 0) {
+      this.completionBannerTimer = Math.max(0, this.completionBannerTimer - dt);
+    }
+
     if (this.autoTrace) {
       this.autoTime += dt * 0.95;
       const bp = this.blueprint;
@@ -200,9 +289,98 @@ export class PantographRig {
   render(ctx) {
     this.renderGiantWall(ctx);
     this.renderBlueprintTablet(ctx);
+    this.renderBlueprintTargets(ctx);
     this.renderStrokes(ctx, this.miniStrokes, '#fbbf24', 2, 10, this.blueprint);
     this.renderStrokes(ctx, this.wallStrokes, '#2dd4bf', 3.6, 16, this.wall);
     this.renderArmsAndJoints(ctx);
+    this.renderCompletionBanner(ctx);
+  }
+
+  renderBlueprintTargets(ctx) {
+    const miniNodes = this.getMiniNodes();
+    const wallNodes = miniNodes.map((pt) => this.projectToWall(pt));
+    const edges = this.blueprintData.edges;
+
+    // 1. Miniature blueprint target edges & nodes
+    ctx.save();
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.42)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (const [a, b] of edges) {
+      if (!miniNodes[a] || !miniNodes[b]) continue;
+      ctx.moveTo(miniNodes[a].x, miniNodes[a].y);
+      ctx.lineTo(miniNodes[b].x, miniNodes[b].y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    miniNodes.forEach((pt, idx) => {
+      const done = this.validatedNodes.has(idx);
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, done ? 5.5 : 4.2, 0, Math.PI * 2);
+      ctx.fillStyle = done ? '#34d399' : '#f59e0b';
+      ctx.fill();
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = done ? '#ecfdf5' : '#fef3c7';
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    // 2. Enlarged giant-wall target edges & nodes (clipped to wall)
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(this.wall.x, this.wall.y, this.wall.w, this.wall.h);
+    ctx.clip();
+
+    ctx.setLineDash([10, 8]);
+    ctx.strokeStyle = 'rgba(45, 212, 191, 0.28)';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    for (const [a, b] of edges) {
+      if (!wallNodes[a] || !wallNodes[b]) continue;
+      ctx.moveTo(wallNodes[a].x, wallNodes[a].y);
+      ctx.lineTo(wallNodes[b].x, wallNodes[b].y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    wallNodes.forEach((pt, idx) => {
+      const done = this.validatedNodes.has(idx);
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, done ? 11 : 8, 0, Math.PI * 2);
+      ctx.fillStyle = done ? 'rgba(52, 211, 153, 0.32)' : 'rgba(251, 191, 36, 0.16)';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = done ? '#34d399' : 'rgba(251, 191, 36, 0.72)';
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  renderCompletionBanner(ctx) {
+    if (this.completionBannerTimer <= 0) return;
+    const alpha = Math.min(1, this.completionBannerTimer / 0.6);
+    const w = this.wall;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = 'rgba(6, 78, 59, 0.88)';
+    ctx.strokeStyle = '#34d399';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(w.x + w.w * 0.5 - 150, w.y + 18, 300, 46, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ecfdf5';
+    ctx.font = '800 14px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(
+      `BLUEPRINT COMPLETE · ${this.accuracy}% ACC`,
+      w.x + w.w * 0.5,
+      w.y + 46
+    );
+    ctx.restore();
   }
 
   renderBlueprintTablet(ctx) {
@@ -262,11 +440,13 @@ export class PantographRig {
     }
     ctx.stroke();
 
-    // Label with live scale factor
-    ctx.fillStyle = 'rgba(45, 212, 191, 0.88)';
+    // Label with live scale factor, blueprint name, node count & accuracy
+    const doneCount = this.validatedNodes.size;
+    const totalCount = this.blueprintData.nodes.length;
+    ctx.fillStyle = 'rgba(45, 212, 191, 0.92)';
     ctx.font = '700 11px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.fillText(
-      `GIANT BASIN WALL  ·  SCALE ${this.scale.toFixed(1)}×`,
+      `${this.blueprintData.name.toUpperCase()}  ·  SCALE ${this.scale.toFixed(1)}×  ·  NODES ${doneCount}/${totalCount}  ·  ACC ${this.accuracy}%`,
       w.x + 12,
       w.y - 9
     );
