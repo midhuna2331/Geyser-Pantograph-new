@@ -12,6 +12,8 @@ const highScoreEl = document.getElementById('high-score');
 const levelEl = document.getElementById('level');
 const timerEl = document.getElementById('timer');
 const comboEl = document.getElementById('combo');
+const progressEl = document.getElementById('progress');
+const rigStatusEl = document.getElementById('rig-status');
 const finalScoreEl = document.getElementById('final-score');
 const finalBestEl = document.getElementById('final-best');
 const victoryScoreEl = document.getElementById('victory-score');
@@ -63,7 +65,18 @@ function showOverlay(name) {
 }
 
 const ui = {
-  updateStats({ score, highScore, level, timeLeft = 60, combo = 0, multiplier = 1, breakdown = null }) {
+  updateStats({
+    score,
+    highScore,
+    level,
+    timeLeft = 60,
+    combo = 0,
+    multiplier = 1,
+    nodesDone = 0,
+    nodesTotal = 4,
+    rigStatus = 'AUTO',
+    breakdown = null,
+  }) {
     scoreEl.textContent = String(score);
     highScoreEl.textContent = String(highScore);
     levelEl.textContent = String(level);
@@ -71,6 +84,11 @@ const ui = {
     timerEl.textContent = `${secs}s`;
     timerEl.classList.toggle('timer-low', secs <= 10);
     comboEl.textContent = combo > 0 ? `${multiplier}× (${combo})` : '1×';
+    if (progressEl) progressEl.textContent = `${nodesDone}/${nodesTotal}`;
+    if (rigStatusEl) {
+      rigStatusEl.textContent = rigStatus;
+      rigStatusEl.style.color = rigStatus === 'OFF-PATH' ? 'var(--danger)' : 'var(--accent)';
+    }
     finalScoreEl.textContent = String(score);
     finalBestEl.textContent = String(highScore);
     victoryScoreEl.textContent = String(score);

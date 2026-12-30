@@ -511,6 +511,15 @@ export class Game {
       timeLeft: this.timeLeft,
       combo: this.combo,
       multiplier: this.multiplier,
+      nodesDone: this.pantograph.validatedNodes.size,
+      nodesTotal: this.pantograph.blueprintData.nodes.length,
+      rigStatus: this.pantograph.offPathWarning
+        ? 'OFF-PATH'
+        : this.pantograph.autoTrace
+          ? 'AUTO'
+          : this.pantograph.isDrawing
+            ? 'TRACING'
+            : 'READY',
       breakdown: this.lastBreakdown || null,
     });
     this.ui.setState(this.state);
