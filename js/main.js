@@ -46,6 +46,7 @@ const menuPauseBtn = document.getElementById('menu-pause-btn');
 const restartBtn = document.getElementById('restart-btn');
 const menuGameOverBtn = document.getElementById('menu-gameover-btn');
 const playAgainVictoryBtn = document.getElementById('play-again-victory-btn');
+const nextLevelBtn = document.getElementById('next-level-btn');
 const menuVictoryBtn = document.getElementById('menu-victory-btn');
 
 const muteBtn = document.getElementById('mute-btn');
@@ -189,7 +190,11 @@ restartBtn.addEventListener('click', () => game.startNewGame(1));
 restartPauseBtn.addEventListener('click', () => game.startNewGame(game.level));
 menuPauseBtn.addEventListener('click', () => game.returnToMenu());
 menuGameOverBtn.addEventListener('click', () => game.returnToMenu());
-playAgainVictoryBtn.addEventListener('click', () => game.startNewGame(1));
+nextLevelBtn.addEventListener('click', () => {
+  const nextLvl = game.level < 5 ? game.level + 1 : 1;
+  game.startNewGame(nextLvl);
+});
+playAgainVictoryBtn.addEventListener('click', () => game.startNewGame(game.level));
 menuVictoryBtn.addEventListener('click', () => game.returnToMenu());
 resumeBtn.addEventListener('click', () => game.togglePause());
 pauseBtn.addEventListener('click', () => game.togglePause());
