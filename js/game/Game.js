@@ -11,6 +11,7 @@ export const GameState = {
   PLAYING: 'playing',
   PAUSED: 'paused',
   GAME_OVER: 'gameover',
+  VICTORY: 'victory',
 };
 
 export class Game {
@@ -63,6 +64,11 @@ export class Game {
           );
           if (this.level === 1 && this.guideStep < 2) {
             this.guideStep = 2;
+          }
+          if (this.level >= 4) {
+            this.emitBurst(this.bounds.width * 0.5, this.bounds.height * 0.45, '#fbbf24', 36);
+            this.emitBurst(this.bounds.width * 0.5, this.bounds.height * 0.45, '#2dd4bf', 36);
+            this.state = GameState.VICTORY;
           }
           this.audio.playLevelUp();
         } else {
@@ -337,6 +343,11 @@ export class Game {
         const nextLevel = 1 + Math.floor(this.score / 50);
         if (nextLevel > this.level) {
           this.level = nextLevel;
+          if (this.level >= 4) {
+            this.emitBurst(this.bounds.width * 0.5, this.bounds.height * 0.45, '#fbbf24', 36);
+            this.emitBurst(this.bounds.width * 0.5, this.bounds.height * 0.45, '#2dd4bf', 36);
+            this.state = GameState.VICTORY;
+          }
           this.audio.playLevelUp();
           this.spawnDrone();
         }

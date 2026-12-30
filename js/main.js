@@ -14,6 +14,8 @@ const timerEl = document.getElementById('timer');
 const comboEl = document.getElementById('combo');
 const finalScoreEl = document.getElementById('final-score');
 const finalBestEl = document.getElementById('final-best');
+const victoryScoreEl = document.getElementById('victory-score');
+const victoryBestEl = document.getElementById('victory-best');
 
 const overlays = {
   menu: document.getElementById('menu-overlay'),
@@ -22,6 +24,7 @@ const overlays = {
   exit: document.getElementById('exit-overlay'),
   paused: document.getElementById('pause-overlay'),
   gameover: document.getElementById('gameover-overlay'),
+  victory: document.getElementById('victory-overlay'),
 };
 
 const playBtn = document.getElementById('play-btn');
@@ -39,6 +42,8 @@ const restartPauseBtn = document.getElementById('restart-pause-btn');
 const menuPauseBtn = document.getElementById('menu-pause-btn');
 const restartBtn = document.getElementById('restart-btn');
 const menuGameOverBtn = document.getElementById('menu-gameover-btn');
+const playAgainVictoryBtn = document.getElementById('play-again-victory-btn');
+const menuVictoryBtn = document.getElementById('menu-victory-btn');
 
 const muteBtn = document.getElementById('mute-btn');
 const muteIcon = document.getElementById('mute-icon');
@@ -67,15 +72,21 @@ const ui = {
     comboEl.textContent = combo > 0 ? `${multiplier}× (${combo})` : '1×';
     finalScoreEl.textContent = String(score);
     finalBestEl.textContent = String(highScore);
+    victoryScoreEl.textContent = String(score);
+    victoryBestEl.textContent = String(highScore);
   },
   setState(state) {
     if (state === GameState.MENU) showOverlay('menu');
     else if (state === GameState.PAUSED) showOverlay('paused');
     else if (state === GameState.GAME_OVER) showOverlay('gameover');
+    else if (state === GameState.VICTORY) showOverlay('victory');
     else showOverlay(null);
 
     pauseBtn.textContent = state === GameState.PAUSED ? 'Resume' : 'Pause';
-    pauseBtn.disabled = state === GameState.MENU || state === GameState.GAME_OVER;
+    pauseBtn.disabled =
+      state === GameState.MENU ||
+      state === GameState.GAME_OVER ||
+      state === GameState.VICTORY;
   },
   setMuted(muted) {
     muteIcon.textContent = muted ? 'SFX: Off' : 'SFX: On';
@@ -136,6 +147,8 @@ restartBtn.addEventListener('click', () => game.startNewGame(1));
 restartPauseBtn.addEventListener('click', () => game.startNewGame(game.level));
 menuPauseBtn.addEventListener('click', () => game.returnToMenu());
 menuGameOverBtn.addEventListener('click', () => game.returnToMenu());
+playAgainVictoryBtn.addEventListener('click', () => game.startNewGame(1));
+menuVictoryBtn.addEventListener('click', () => game.returnToMenu());
 resumeBtn.addEventListener('click', () => game.togglePause());
 pauseBtn.addEventListener('click', () => game.togglePause());
 muteBtn.addEventListener('click', () => {
