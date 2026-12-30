@@ -40,6 +40,10 @@ const menuGameOverBtn = document.getElementById('menu-gameover-btn');
 
 const muteBtn = document.getElementById('mute-btn');
 const muteIcon = document.getElementById('mute-icon');
+const scaleSlider = document.getElementById('scale-slider');
+const scaleReadout = document.getElementById('scale-readout');
+const autoTraceBtn = document.getElementById('autotrace-btn');
+const clearWallBtn = document.getElementById('clear-wall-btn');
 const settingSfx = document.getElementById('setting-sfx');
 const settingLightning = document.getElementById('setting-lightning');
 const resetScoreBtn = document.getElementById('reset-score-btn');
@@ -132,3 +136,47 @@ muteBtn.addEventListener('click', () => {
   audio.unlock();
   ui.setMuted(audio.toggleMute());
 });
+
+// Pantograph rig controls
+scaleSlider.addEventListener('input', () => {
+  const val = Number(scaleSlider.value);
+  game.pantograph.setScale(val);
+  scaleReadout.textContent = `${val.toFixed(1)}×`;
+});
+
+autoTraceBtn.addEventListener('click', () => {
+  const next = !game.pantograph.autoTrace;
+  game.pantograph.setAutoTrace(next);
+  autoTraceBtn.textContent = next ? 'Auto: On' : 'Auto: Off';
+});
+
+clearWallBtn.addEventListener('click', () => {
+  game.pantograph.clearDrawings();
+});
+
+// Pointer/touch tracing on the miniature blueprint tablet
+function toCanvasCoords(event) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: ((event.clientX - rect.left) / rect.width) * CANVAS_WIDTH,
+    y: ((event.clientY - rect.top) / rect.height) * CANVAS_HEIGHT,
+  };
+}
+
+canvas.addEventListener('pointerdown', (event) => {
+  const pt = toCanvasCoords(event);
+  if (game.pantograph.isInsideBlueprint(pt.x, pt.y)) {
+    game.pantograph.startStroke(pt.x, pt.y);
+    autoTraceBtn.textContent = 'Auto: Off';
+    canvas.setPointerCapture(event.pointerId);
+  }
+});
+
+canvas.addEventListener('pointermove', (event) => {
+  if (!game.pantograph.isDrawing) return;
+  const pt = toCanvasCoords(event);
+  game.pantograph.moveStylus(pt.x, pt.y);
+});
+
+canvas.addEventListener('pointerup', () => game.pantograph.endStroke());
+canvas.addEventListener('pointercancel', () => game.pantograph.endStroke());

@@ -88,7 +88,31 @@ body {
 .hud-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+.scale-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  background: rgba(8, 12, 23, 0.72);
+  border: 1px solid rgba(217, 119, 6, 0.3);
+  border-radius: 8px;
+}
+
+.scale-control strong {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.scale-control input[type="range"] {
+  width: 72px;
+  accent-color: var(--accent);
+  cursor: pointer;
 }
 
 .stage {

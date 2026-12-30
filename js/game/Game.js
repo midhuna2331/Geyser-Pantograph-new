@@ -1,6 +1,7 @@
 import { Player } from './Player.js';
 import { Shard, Drone, Particle } from './Entities.js';
 import { Environment } from './Environment.js';
+import { PantographRig } from './Pantograph.js';
 import { circleIntersects, distance, randomRange } from '../utils/math.js';
 
 const STORAGE_KEY = 'aether_drift_high_score';
@@ -27,6 +28,7 @@ export class Game {
 
     this.player = new Player(width / 2, height / 2);
     this.environment = new Environment(width, height);
+    this.pantograph = new PantographRig({ width, height });
     this.shards = [];
     this.drones = [];
     this.particles = [];
@@ -153,6 +155,7 @@ export class Game {
 
   update(dt) {
     this.environment.update(dt);
+    this.pantograph.update(dt);
 
     if (this.input.consumePress('KeyM')) {
       const muted = this.audio.toggleMute();
@@ -264,6 +267,7 @@ export class Game {
 
   render(ctx, width, height) {
     this.environment.render(ctx, width, height);
+    this.pantograph.render(ctx);
 
     for (const shard of this.shards) {
       shard.render(ctx);
