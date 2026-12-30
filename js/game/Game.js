@@ -195,6 +195,19 @@ export class Game {
 
     this.elapsed += dt;
     const move = this.input.getMovementVector();
+    const precision = this.input.isDown('ShiftLeft') || this.input.isDown('ShiftRight');
+
+    if (this.input.consumePress('KeyR')) {
+      this.pantograph.resetStylus();
+    }
+    if (this.input.consumePress('KeyC')) {
+      this.pantograph.clearDrawings();
+    }
+
+    // Keyboard-assisted pantograph stylus movement when dragging isn't active
+    if (!this.pantograph.isDrawing && (move.x !== 0 || move.y !== 0)) {
+      this.pantograph.moveByKeyboard(dt, move, precision);
+    }
 
     if (this.input.consumePress('Space')) {
       if (this.player.tryDash(move.x, move.y)) {

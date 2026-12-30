@@ -46,6 +46,9 @@ export class PantographRig {
     this.autoTrace = true;
     this.autoTime = 0;
     this.isDrawing = false;
+    this.isHovered = false;
+    this.manualSpeed = 128; // px/s on miniature blueprint via keyboard
+    this.precisionFactor = 0.42; // Shift precision modifier
 
     // Input tracing stylus position (starts at center of blueprint)
     this.stylusP = {
@@ -154,6 +157,25 @@ export class PantographRig {
     if (this.autoTrace) {
       this.endStroke();
     }
+  }
+
+  resetStylus() {
+    const bp = this.blueprint;
+    this.stylusP.x = bp.x + bp.w * 0.5;
+    this.stylusP.y = bp.y + bp.h * 0.5;
+    this.joints = this.solveLinkage(this.stylusP.x, this.stylusP.y);
+    this.endStroke();
+  }
+
+  moveByKeyboard(dt, moveVec, precision = false) {
+    if (!moveVec || (moveVec.x === 0 && moveVec.y === 0)) return false;
+    this.autoTrace = false;
+    const speed = this.manualSpeed * (precision ? this.precisionFactor : 1);
+    const nx = this.stylusP.x + moveVec.x * speed * dt;
+    const ny = this.stylusP.y + moveVec.y * speed * dt;
+    this.isDrawing = true;
+    this.moveStylus(nx, ny, false);
+    return true;
   }
 
   clearDrawings() {
@@ -387,10 +409,14 @@ export class PantographRig {
     const bp = this.blueprint;
     ctx.save();
 
-    // Recessed brass-framed blueprint slab
-    ctx.fillStyle = 'rgba(10, 22, 38, 0.86)';
-    ctx.strokeStyle = '#d97706';
-    ctx.lineWidth = 2.5;
+    // Recessed brass-framed blueprint slab (glows brighter on hover/drag)
+    ctx.fillStyle = 'rgba(10, 22, 38, 0.88)';
+    ctx.strokeStyle = this.isDrawing
+      ? '#2dd4bf'
+      : this.isHovered
+        ? '#fbbf24'
+        : '#d97706';
+    ctx.lineWidth = this.isDrawing || this.isHovered ? 3 : 2.5;
     ctx.beginPath();
     ctx.roundRect(bp.x, bp.y, bp.w, bp.h, 8);
     ctx.fill();

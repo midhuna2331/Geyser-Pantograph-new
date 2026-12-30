@@ -173,10 +173,29 @@ canvas.addEventListener('pointerdown', (event) => {
 });
 
 canvas.addEventListener('pointermove', (event) => {
-  if (!game.pantograph.isDrawing) return;
   const pt = toCanvasCoords(event);
+  const inside = game.pantograph.isInsideBlueprint(pt.x, pt.y);
+  game.pantograph.isHovered = inside;
+  canvas.style.cursor = game.pantograph.isDrawing
+    ? 'grabbing'
+    : inside
+      ? 'crosshair'
+      : 'default';
+
+  if (!game.pantograph.isDrawing) return;
   game.pantograph.moveStylus(pt.x, pt.y);
 });
 
-canvas.addEventListener('pointerup', () => game.pantograph.endStroke());
-canvas.addEventListener('pointercancel', () => game.pantograph.endStroke());
+canvas.addEventListener('pointerleave', () => {
+  game.pantograph.isHovered = false;
+  if (!game.pantograph.isDrawing) canvas.style.cursor = 'default';
+});
+
+canvas.addEventListener('pointerup', () => {
+  game.pantograph.endStroke();
+  canvas.style.cursor = game.pantograph.isHovered ? 'crosshair' : 'default';
+});
+canvas.addEventListener('pointercancel', () => {
+  game.pantograph.endStroke();
+  canvas.style.cursor = 'default';
+});
