@@ -85,6 +85,24 @@ body {
   font-size: 1.9rem;
 }
 
+.hud-value.timer-low {
+  color: var(--danger);
+  animation: pulseLow 0.8s ease-in-out infinite alternate;
+}
+
+.hud-value.combo-badge {
+  color: var(--warm);
+}
+
+@keyframes pulseLow {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.45;
+  }
+}
+
 .hud-actions {
   display: flex;
   align-items: center;

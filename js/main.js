@@ -10,6 +10,8 @@ const canvas = document.getElementById('game-canvas');
 const scoreEl = document.getElementById('score');
 const highScoreEl = document.getElementById('high-score');
 const levelEl = document.getElementById('level');
+const timerEl = document.getElementById('timer');
+const comboEl = document.getElementById('combo');
 const finalScoreEl = document.getElementById('final-score');
 const finalBestEl = document.getElementById('final-best');
 
@@ -55,10 +57,14 @@ function showOverlay(name) {
 }
 
 const ui = {
-  updateStats({ score, highScore, level }) {
+  updateStats({ score, highScore, level, timeLeft = 60, combo = 0, multiplier = 1 }) {
     scoreEl.textContent = String(score);
     highScoreEl.textContent = String(highScore);
     levelEl.textContent = String(level);
+    const secs = Math.max(0, Math.ceil(timeLeft));
+    timerEl.textContent = `${secs}s`;
+    timerEl.classList.toggle('timer-low', secs <= 10);
+    comboEl.textContent = combo > 0 ? `${multiplier}× (${combo})` : '1×';
     finalScoreEl.textContent = String(score);
     finalBestEl.textContent = String(highScore);
   },

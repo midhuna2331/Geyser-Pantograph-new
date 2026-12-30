@@ -25,6 +25,10 @@ export class Game {
     this.level = 1;
     this.highScore = this.loadHighScore();
     this.elapsed = 0;
+    this.timeLeft = 60;
+    this.combo = 0;
+    this.multiplier = 1;
+    this.floatingTexts = [];
 
     this.player = new Player(width / 2, height / 2);
     this.environment = new Environment(width, height);
@@ -39,15 +43,35 @@ export class Game {
         }
       },
       onBlueprintComplete: (_bp, accuracy) => {
-        if (this.state === GameState.PLAYING) {
-          this.score += Math.round(25 + accuracy * 0.5);
-          if (this.score > this.highScore) {
-            this.highScore = this.score;
-            this.saveHighScore();
-          }
+        if (this.state !== GameState.PLAYING) return;
+        const cleanPass = accuracy >= 60;
+        if (cleanPass) {
+          this.combo += 1;
+          this.multiplier = Math.min(5, 1 + Math.floor(this.combo / 2));
+          const bonus = Math.round((40 + accuracy * 0.6) * this.multiplier);
+          const timeExt = Math.round(8 + (accuracy / 100) * 6);
+          this.score += bonus;
+          this.timeLeft = Math.min(99, this.timeLeft + timeExt);
+          this.addFloatingText(
+            `+${bonus}  +${timeExt}s  ${this.multiplier}×`,
+            '#34d399'
+          );
           this.audio.playLevelUp();
-          this.syncUI();
+        } else {
+          if (this.combo > 0) {
+            this.addFloatingText('COMBO RESET', '#fb7185');
+          }
+          this.combo = 0;
+          this.multiplier = 1;
+          this.score += 15;
+          this.audio.playCollect();
         }
+
+        if (this.score > this.highScore) {
+          this.highScore = this.score;
+          this.saveHighScore();
+        }
+        this.syncUI();
       },
     });
     this.shards = [];
@@ -89,6 +113,10 @@ export class Game {
     this.score = 0;
     this.level = Math.max(1, Number(startLevel) || 1);
     this.elapsed = 0;
+    this.timeLeft = 60;
+    this.combo = 0;
+    this.multiplier = 1;
+    this.floatingTexts = [];
 
     this.player.reset(this.bounds.width / 2, this.bounds.height / 2);
     this.pantograph.setBlueprint(this.level);
@@ -175,6 +203,18 @@ export class Game {
     }
   }
 
+  addFloatingText(text, color = '#34d399') {
+    this.floatingTexts.push({
+      text,
+      color,
+      x: this.bounds.width * 0.64,
+      y: this.bounds.height * 0.34,
+      vy: -36,
+      life: 1.5,
+      maxLife: 1.5,
+    });
+  }
+
   update(dt) {
     this.environment.update(dt);
     this.pantograph.update(dt);
@@ -194,6 +234,21 @@ export class Game {
     }
 
     this.elapsed += dt;
+    this.timeLeft = Math.max(0, this.timeLeft - dt);
+    if (this.timeLeft <= 0) {
+      this.audio.playHit();
+      this.state = GameState.GAME_OVER;
+      this.syncUI();
+      this.input.clearFrame();
+      return;
+    }
+
+    for (const ft of this.floatingTexts) {
+      ft.y += ft.vy * dt;
+      ft.life -= dt;
+    }
+    this.floatingTexts = this.floatingTexts.filter((ft) => ft.life > 0);
+
     const move = this.input.getMovementVector();
     const precision = this.input.isDown('ShiftLeft') || this.input.isDown('ShiftRight');
 
@@ -319,6 +374,19 @@ export class Game {
     for (const particle of this.particles) {
       particle.render(ctx);
     }
+
+    for (const ft of this.floatingTexts) {
+      const alpha = Math.max(0, Math.min(1, ft.life / ft.maxLife));
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.font = '800 18px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = ft.color;
+      ctx.shadowColor = ft.color;
+      ctx.shadowBlur = 12;
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    }
   }
 
   syncUI() {
@@ -326,6 +394,9 @@ export class Game {
       score: this.score,
       highScore: this.highScore,
       level: this.level,
+      timeLeft: this.timeLeft,
+      combo: this.combo,
+      multiplier: this.multiplier,
     });
     this.ui.setState(this.state);
   }
