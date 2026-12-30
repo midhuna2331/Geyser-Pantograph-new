@@ -5,6 +5,8 @@ export class AudioManager {
   constructor() {
     this.ctx = null;
     this.muted = false;
+    this.ambientGain = null;
+    this.ambientStarted = false;
   }
 
   unlock() {
@@ -17,10 +19,36 @@ export class AudioManager {
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
+    this.startAmbience();
+  }
+
+  startAmbience() {
+    if (this.ambientStarted || !this.ctx) return;
+    this.ambientStarted = true;
+    const osc = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.value = 58; // Warm low geothermal hum
+    filter.type = 'lowpass';
+    filter.frequency.value = 140;
+    gain.gain.value = this.muted ? 0 : 0.035;
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start();
+    this.ambientGain = gain;
   }
 
   toggleMute() {
     this.muted = !this.muted;
+    if (this.ambientGain && this.ctx) {
+      this.ambientGain.gain.setTargetAtTime(
+        this.muted ? 0 : 0.035,
+        this.ctx.currentTime,
+        0.08
+      );
+    }
     return this.muted;
   }
 
@@ -64,5 +92,18 @@ export class AudioManager {
     setTimeout(() => {
       this.playTone({ freq: 660, endFreq: 990, duration: 0.18, type: 'triangle', gain: 0.07 });
     }, 80);
+  }
+
+  playEruption() {
+    this.playTone({ freq: 110, endFreq: 52, duration: 0.36, type: 'sawtooth', gain: 0.08 });
+  }
+
+  playVictory() {
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((n, i) => {
+      setTimeout(() => {
+        this.playTone({ freq: n, endFreq: n, duration: 0.24, type: 'triangle', gain: 0.08 });
+      }, i * 110);
+    });
   }
 }
