@@ -17,6 +17,7 @@ export class Environment {
     this.gearAngle = 0;
 
     // Periodic lightning state
+    this.lightningEnabled = true;
     this.lightningTimer = randomRange(2.5, 5.0);
     this.lightningFlash = 0;
     this.activeBolt = null;
@@ -111,14 +112,19 @@ export class Environment {
     }
 
     // Periodic arcane lightning between the two brass spires
-    this.lightningTimer -= dt;
-    if (this.lightningTimer <= 0) {
-      this.lightningTimer = randomRange(3.2, 6.2);
-      this.lightningFlash = 0.24;
-      this.activeBolt = {
-        points: this.generateLightningBolt(195, 132, 765, 132, 11),
-        life: 0.22,
-      };
+    if (this.lightningEnabled) {
+      this.lightningTimer -= dt;
+      if (this.lightningTimer <= 0) {
+        this.lightningTimer = randomRange(3.2, 6.2);
+        this.lightningFlash = 0.24;
+        this.activeBolt = {
+          points: this.generateLightningBolt(195, 132, 765, 132, 11),
+          life: 0.22,
+        };
+      }
+    } else {
+      this.activeBolt = null;
+      this.lightningFlash = 0;
     }
 
     if (this.lightningFlash > 0) {

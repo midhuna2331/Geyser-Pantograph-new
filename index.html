@@ -35,28 +35,106 @@
     </header>
 
     <main class="stage">
-      <canvas id="game-canvas" width="960" height="540" aria-label="Aether Drift game canvas"></canvas>
+      <canvas id="game-canvas" width="960" height="540" aria-label="Geyser Pantograph game canvas"></canvas>
 
-      <!-- Menu Overlay -->
-      <section id="menu-overlay" class="overlay visible" aria-live="polite">
-        <div class="panel">
+      <!-- Main Menu Overlay -->
+      <section id="menu-overlay" class="overlay menu-backdrop visible" aria-live="polite">
+        <div class="menu-shell">
           <p class="eyebrow">Geothermal Basin</p>
-          <h1>Geyser Pantograph</h1>
+          <h1 class="game-title">Geyser Pantograph</h1>
           <p class="subtitle">
-            Navigate the ancient steam vents and arcane machinery.
-            Collect glowing shards and dodge drifting drones.
+            Harness ancient steam vents, dodge arcane drones, and master the basin.
           </p>
-          <div class="controls-grid">
-            <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / Arrows</div>
-            <div>Move</div>
-            <div><kbd>Space</kbd></div>
-            <div>Dash</div>
-            <div><kbd>P</kbd></div>
-            <div>Pause</div>
-            <div><kbd>M</kbd></div>
-            <div>Mute SFX</div>
+
+          <nav class="menu-nav" aria-label="Main Menu">
+            <button id="play-btn" class="menu-btn primary" type="button">
+              <span class="btn-label">Play</span>
+              <span class="btn-arrow">→</span>
+            </button>
+            <button id="levels-btn" class="menu-btn" type="button">
+              <span class="btn-label">Level Selection</span>
+              <span class="btn-arrow">→</span>
+            </button>
+            <button id="settings-btn" class="menu-btn" type="button">
+              <span class="btn-label">Settings</span>
+              <span class="btn-arrow">→</span>
+            </button>
+            <button id="exit-btn" class="menu-btn subtle" type="button">
+              <span class="btn-label">Exit</span>
+              <span class="btn-arrow">✕</span>
+            </button>
+          </nav>
+        </div>
+      </section>
+
+      <!-- Level Selection Overlay -->
+      <section id="levels-overlay" class="overlay" aria-live="polite">
+        <div class="panel wide">
+          <p class="eyebrow">Select Sector</p>
+          <h2>Level Selection</h2>
+          <p class="subtitle">Choose your starting depth in the geothermal basin.</p>
+
+          <div class="level-grid">
+            <button class="level-card" type="button" data-level="1">
+              <span class="level-num">01</span>
+              <span class="level-name">Outer Vents</span>
+              <span class="level-meta">Calm · Standard speed</span>
+            </button>
+            <button class="level-card" type="button" data-level="2">
+              <span class="level-num">02</span>
+              <span class="level-name">Brass Conduit</span>
+              <span class="level-meta">Brisk · Faster drones</span>
+            </button>
+            <button class="level-card" type="button" data-level="3">
+              <span class="level-num">03</span>
+              <span class="level-name">Magma Core</span>
+              <span class="level-meta">Intense · High heat</span>
+            </button>
+            <button class="level-card" type="button" data-level="4">
+              <span class="level-num">04</span>
+              <span class="level-name">Storm Spire</span>
+              <span class="level-meta">Master · Surge pace</span>
+            </button>
           </div>
-          <button id="start-btn" class="primary-btn" type="button">Start Game</button>
+
+          <button id="levels-back-btn" class="secondary-btn" type="button">Back to Menu</button>
+        </div>
+      </section>
+
+      <!-- Settings Overlay -->
+      <section id="settings-overlay" class="overlay" aria-live="polite">
+        <div class="panel">
+          <p class="eyebrow">Configuration</p>
+          <h2>Settings</h2>
+
+          <div class="settings-list">
+            <label class="setting-row">
+              <span>Sound Effects (SFX)</span>
+              <input id="setting-sfx" type="checkbox" checked />
+            </label>
+            <label class="setting-row">
+              <span>Arcane Lightning FX</span>
+              <input id="setting-lightning" type="checkbox" checked />
+            </label>
+            <div class="setting-row">
+              <span>High Score Data</span>
+              <button id="reset-score-btn" class="danger-btn" type="button">Reset Best</button>
+            </div>
+          </div>
+
+          <button id="settings-back-btn" class="secondary-btn" type="button">Back to Menu</button>
+        </div>
+      </section>
+
+      <!-- Exit Overlay -->
+      <section id="exit-overlay" class="overlay" aria-live="polite">
+        <div class="panel">
+          <p class="eyebrow danger">Session Suspended</p>
+          <h2>Leaving the Basin?</h2>
+          <p class="subtitle">
+            Close this browser tab to exit, or return to the main menu to continue playing.
+          </p>
+          <button id="exit-back-btn" class="primary-btn" type="button">Return to Menu</button>
         </div>
       </section>
 
@@ -68,6 +146,7 @@
           <div class="button-row">
             <button id="resume-btn" class="primary-btn" type="button">Resume</button>
             <button id="restart-pause-btn" class="secondary-btn" type="button">Restart</button>
+            <button id="menu-pause-btn" class="secondary-btn" type="button">Main Menu</button>
           </div>
         </div>
       </section>
@@ -87,7 +166,10 @@
               <span id="final-best" class="hud-value large">0</span>
             </div>
           </div>
-          <button id="restart-btn" class="primary-btn" type="button">Play Again</button>
+          <div class="button-row">
+            <button id="restart-btn" class="primary-btn" type="button">Play Again</button>
+            <button id="menu-gameover-btn" class="secondary-btn" type="button">Main Menu</button>
+          </div>
         </div>
       </section>
     </main>

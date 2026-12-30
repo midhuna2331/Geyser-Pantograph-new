@@ -60,11 +60,11 @@ export class Game {
     }));
   }
 
-  startNewGame() {
+  startNewGame(startLevel = 1) {
     this.audio.unlock();
     this.state = GameState.PLAYING;
     this.score = 0;
-    this.level = 1;
+    this.level = Math.max(1, Number(startLevel) || 1);
     this.elapsed = 0;
 
     this.player.reset(this.bounds.width / 2, this.bounds.height / 2);
@@ -74,9 +74,26 @@ export class Game {
 
     this.spawnShard();
     this.spawnShard();
-    this.spawnDrone();
-    this.spawnDrone();
+    const droneCount = Math.min(5, 1 + this.level);
+    for (let i = 0; i < droneCount; i++) {
+      this.spawnDrone();
+    }
 
+    this.syncUI();
+  }
+
+  returnToMenu() {
+    this.state = GameState.MENU;
+    this.syncUI();
+  }
+
+  setLightningEnabled(enabled) {
+    this.environment.lightningEnabled = Boolean(enabled);
+  }
+
+  resetHighScore() {
+    this.highScore = 0;
+    this.saveHighScore();
     this.syncUI();
   }
 

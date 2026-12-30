@@ -13,17 +13,42 @@ const levelEl = document.getElementById('level');
 const finalScoreEl = document.getElementById('final-score');
 const finalBestEl = document.getElementById('final-best');
 
-const menuOverlay = document.getElementById('menu-overlay');
-const pauseOverlay = document.getElementById('pause-overlay');
-const gameOverOverlay = document.getElementById('gameover-overlay');
+const overlays = {
+  menu: document.getElementById('menu-overlay'),
+  levels: document.getElementById('levels-overlay'),
+  settings: document.getElementById('settings-overlay'),
+  exit: document.getElementById('exit-overlay'),
+  paused: document.getElementById('pause-overlay'),
+  gameover: document.getElementById('gameover-overlay'),
+};
 
-const startBtn = document.getElementById('start-btn');
+const playBtn = document.getElementById('play-btn');
+const levelsBtn = document.getElementById('levels-btn');
+const settingsBtn = document.getElementById('settings-btn');
+const exitBtn = document.getElementById('exit-btn');
+
+const levelsBackBtn = document.getElementById('levels-back-btn');
+const settingsBackBtn = document.getElementById('settings-back-btn');
+const exitBackBtn = document.getElementById('exit-back-btn');
+
 const pauseBtn = document.getElementById('pause-btn');
 const resumeBtn = document.getElementById('resume-btn');
 const restartPauseBtn = document.getElementById('restart-pause-btn');
+const menuPauseBtn = document.getElementById('menu-pause-btn');
 const restartBtn = document.getElementById('restart-btn');
+const menuGameOverBtn = document.getElementById('menu-gameover-btn');
+
 const muteBtn = document.getElementById('mute-btn');
 const muteIcon = document.getElementById('mute-icon');
+const settingSfx = document.getElementById('setting-sfx');
+const settingLightning = document.getElementById('setting-lightning');
+const resetScoreBtn = document.getElementById('reset-score-btn');
+
+function showOverlay(name) {
+  Object.entries(overlays).forEach(([key, el]) => {
+    el.classList.toggle('visible', key === name);
+  });
+}
 
 const ui = {
   updateStats({ score, highScore, level }) {
@@ -34,14 +59,17 @@ const ui = {
     finalBestEl.textContent = String(highScore);
   },
   setState(state) {
-    menuOverlay.classList.toggle('visible', state === GameState.MENU);
-    pauseOverlay.classList.toggle('visible', state === GameState.PAUSED);
-    gameOverOverlay.classList.toggle('visible', state === GameState.GAME_OVER);
+    if (state === GameState.MENU) showOverlay('menu');
+    else if (state === GameState.PAUSED) showOverlay('paused');
+    else if (state === GameState.GAME_OVER) showOverlay('gameover');
+    else showOverlay(null);
+
     pauseBtn.textContent = state === GameState.PAUSED ? 'Resume' : 'Pause';
     pauseBtn.disabled = state === GameState.MENU || state === GameState.GAME_OVER;
   },
   setMuted(muted) {
     muteIcon.textContent = muted ? 'SFX: Off' : 'SFX: On';
+    settingSfx.checked = !muted;
   },
 };
 
@@ -59,9 +87,45 @@ const game = new Game({
 engine.setScene(game);
 engine.start();
 
-startBtn.addEventListener('click', () => game.startNewGame());
-restartBtn.addEventListener('click', () => game.startNewGame());
-restartPauseBtn.addEventListener('click', () => game.startNewGame());
+// Main Menu navigation
+playBtn.addEventListener('click', () => game.startNewGame(1));
+levelsBtn.addEventListener('click', () => showOverlay('levels'));
+settingsBtn.addEventListener('click', () => showOverlay('settings'));
+exitBtn.addEventListener('click', () => showOverlay('exit'));
+
+levelsBackBtn.addEventListener('click', () => showOverlay('menu'));
+settingsBackBtn.addEventListener('click', () => showOverlay('menu'));
+exitBackBtn.addEventListener('click', () => showOverlay('menu'));
+
+// Level selection cards
+document.querySelectorAll('.level-card').forEach((card) => {
+  card.addEventListener('click', () => {
+    const selectedLevel = Number(card.dataset.level) || 1;
+    game.startNewGame(selectedLevel);
+  });
+});
+
+// Settings controls
+settingSfx.addEventListener('change', () => {
+  audio.unlock();
+  const muted = !settingSfx.checked;
+  audio.muted = muted;
+  ui.setMuted(muted);
+});
+
+settingLightning.addEventListener('change', () => {
+  game.setLightningEnabled(settingLightning.checked);
+});
+
+resetScoreBtn.addEventListener('click', () => {
+  game.resetHighScore();
+});
+
+// In-game controls
+restartBtn.addEventListener('click', () => game.startNewGame(1));
+restartPauseBtn.addEventListener('click', () => game.startNewGame(game.level));
+menuPauseBtn.addEventListener('click', () => game.returnToMenu());
+menuGameOverBtn.addEventListener('click', () => game.returnToMenu());
 resumeBtn.addEventListener('click', () => game.togglePause());
 pauseBtn.addEventListener('click', () => game.togglePause());
 muteBtn.addEventListener('click', () => {
