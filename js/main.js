@@ -108,9 +108,28 @@ const game = new Game({
 engine.setScene(game);
 engine.start();
 
+function refreshLevelCards() {
+  const { unlockedLevel = 1, stars = {} } = game.progress || {};
+  document.querySelectorAll('.level-card').forEach((card) => {
+    const lvl = Number(card.dataset.level) || 1;
+    const unlocked = lvl <= unlockedLevel;
+    card.disabled = !unlocked;
+    const starEl = card.querySelector('.level-stars');
+    if (starEl) {
+      const earned = Math.min(3, Math.max(0, Number(stars[String(lvl)]) || 0));
+      starEl.textContent = unlocked
+        ? '★'.repeat(earned) + '☆'.repeat(3 - earned)
+        : 'LOCKED';
+    }
+  });
+}
+
 // Main Menu navigation
 playBtn.addEventListener('click', () => game.startNewGame(1));
-levelsBtn.addEventListener('click', () => showOverlay('levels'));
+levelsBtn.addEventListener('click', () => {
+  refreshLevelCards();
+  showOverlay('levels');
+});
 settingsBtn.addEventListener('click', () => showOverlay('settings'));
 exitBtn.addEventListener('click', () => showOverlay('exit'));
 

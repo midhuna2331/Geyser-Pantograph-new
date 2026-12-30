@@ -317,10 +317,22 @@ body {
   transition: transform 150ms ease, border-color 180ms ease, box-shadow 180ms ease;
 }
 
-.level-card:hover {
+.level-card:hover:not(:disabled) {
   transform: translateY(-2px);
   border-color: var(--accent);
   box-shadow: 0 8px 20px rgba(45, 212, 191, 0.18);
+}
+
+.level-card:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  filter: grayscale(0.4);
+}
+
+.level-stars {
+  font-size: 0.85rem;
+  letter-spacing: 0.12em;
+  color: #fbbf24;
 }
 
 .level-num {

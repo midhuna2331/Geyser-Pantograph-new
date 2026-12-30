@@ -5,6 +5,7 @@ import { PantographRig } from './Pantograph.js';
 import { circleIntersects, distance, randomRange } from '../utils/math.js';
 
 const STORAGE_KEY = 'aether_drift_high_score';
+const PROGRESS_KEY = 'geyser_pantograph_progress_v1';
 
 export const GameState = {
   MENU: 'menu',
@@ -25,6 +26,7 @@ export class Game {
     this.score = 0;
     this.level = 1;
     this.highScore = this.loadHighScore();
+    this.progress = this.loadProgress();
     this.elapsed = 0;
     this.timeLeft = 60;
     this.combo = 0;
@@ -65,11 +67,13 @@ export class Game {
           if (this.level === 1 && this.guideStep < 2) {
             this.guideStep = 2;
           }
-          if (this.level >= 4) {
+          if (this.level >= 5) {
             this.emitBurst(this.bounds.width * 0.5, this.bounds.height * 0.45, '#fbbf24', 36);
             this.emitBurst(this.bounds.width * 0.5, this.bounds.height * 0.45, '#2dd4bf', 36);
             this.state = GameState.VICTORY;
           }
+          const earnedStars = accuracy >= 90 ? 3 : accuracy >= 78 ? 2 : 1;
+          this.recordLevelCompletion(this.level, earnedStars, this.score);
           this.audio.playLevelUp();
         } else {
           if (this.combo > 0) {
@@ -105,6 +109,39 @@ export class Game {
     this.particles = [];
 
     this.syncUI();
+  }
+
+  loadProgress() {
+    const fallback = { unlockedLevel: 1, stars: {}, bestScores: {} };
+    try {
+      const raw = JSON.parse(localStorage.getItem(PROGRESS_KEY));
+      if (!raw || typeof raw !== 'object') return fallback;
+      return {
+        unlockedLevel: Math.min(5, Math.max(1, Number(raw.unlockedLevel) || 1)),
+        stars: raw.stars && typeof raw.stars === 'object' ? raw.stars : {},
+        bestScores: raw.bestScores && typeof raw.bestScores === 'object' ? raw.bestScores : {},
+      };
+    } catch {
+      return fallback;
+    }
+  }
+
+  saveProgress() {
+    try {
+      localStorage.setItem(PROGRESS_KEY, JSON.stringify(this.progress));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  recordLevelCompletion(level, earnedStars, score) {
+    const key = String(level);
+    this.progress.stars[key] = Math.max(this.progress.stars[key] || 0, earnedStars);
+    this.progress.bestScores[key] = Math.max(this.progress.bestScores[key] || 0, score);
+    if (level < 5) {
+      this.progress.unlockedLevel = Math.max(this.progress.unlockedLevel, level + 1);
+    }
+    this.saveProgress();
   }
 
   loadHighScore() {
@@ -343,11 +380,13 @@ export class Game {
         const nextLevel = 1 + Math.floor(this.score / 50);
         if (nextLevel > this.level) {
           this.level = nextLevel;
-          if (this.level >= 4) {
+          if (this.level >= 5) {
             this.emitBurst(this.bounds.width * 0.5, this.bounds.height * 0.45, '#fbbf24', 36);
             this.emitBurst(this.bounds.width * 0.5, this.bounds.height * 0.45, '#2dd4bf', 36);
             this.state = GameState.VICTORY;
           }
+          const earnedStars = accuracy >= 90 ? 3 : accuracy >= 78 ? 2 : 1;
+          this.recordLevelCompletion(this.level, earnedStars, this.score);
           this.audio.playLevelUp();
           this.spawnDrone();
         }
