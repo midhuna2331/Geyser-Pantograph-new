@@ -56,9 +56,16 @@ export class Game {
         if (cleanPass) {
           this.combo += 1;
           this.multiplier = Math.min(5, 1 + Math.floor(this.combo / 2));
-          const bonus = Math.round((40 + accuracy * 0.6) * this.multiplier);
+          const speedBonus = Math.round(this.timeLeft * 2);
+          const bonus = Math.round((40 + accuracy * 0.6) * this.multiplier) + speedBonus;
           const timeExt = Math.round(8 + (accuracy / 100) * 6);
           this.score += bonus;
+          this.lastBreakdown = {
+            accuracy,
+            speedBonus,
+            multiplier: this.multiplier,
+            stars: accuracy >= 90 ? 3 : accuracy >= 78 ? 2 : 1,
+          };
           this.timeLeft = Math.min(99, this.timeLeft + timeExt);
           this.addFloatingText(
             `+${bonus}  +${timeExt}s  ${this.multiplier}×`,
@@ -504,6 +511,7 @@ export class Game {
       timeLeft: this.timeLeft,
       combo: this.combo,
       multiplier: this.multiplier,
+      breakdown: this.lastBreakdown || null,
     });
     this.ui.setState(this.state);
   }

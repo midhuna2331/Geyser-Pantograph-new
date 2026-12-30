@@ -16,6 +16,7 @@ const finalScoreEl = document.getElementById('final-score');
 const finalBestEl = document.getElementById('final-best');
 const victoryScoreEl = document.getElementById('victory-score');
 const victoryBestEl = document.getElementById('victory-best');
+const victoryBreakdownEl = document.getElementById('victory-breakdown');
 
 const overlays = {
   menu: document.getElementById('menu-overlay'),
@@ -62,7 +63,7 @@ function showOverlay(name) {
 }
 
 const ui = {
-  updateStats({ score, highScore, level, timeLeft = 60, combo = 0, multiplier = 1 }) {
+  updateStats({ score, highScore, level, timeLeft = 60, combo = 0, multiplier = 1, breakdown = null }) {
     scoreEl.textContent = String(score);
     highScoreEl.textContent = String(highScore);
     levelEl.textContent = String(level);
@@ -74,6 +75,10 @@ const ui = {
     finalBestEl.textContent = String(highScore);
     victoryScoreEl.textContent = String(score);
     victoryBestEl.textContent = String(highScore);
+    if (victoryBreakdownEl && breakdown) {
+      const starsStr = '★'.repeat(breakdown.stars) + '☆'.repeat(3 - breakdown.stars);
+      victoryBreakdownEl.textContent = `${starsStr}  ·  Accuracy ${breakdown.accuracy}%  ·  Speed Bonus +${breakdown.speedBonus}  ·  Peak ${breakdown.multiplier}×`;
+    }
   },
   setState(state) {
     if (state === GameState.MENU) showOverlay('menu');
