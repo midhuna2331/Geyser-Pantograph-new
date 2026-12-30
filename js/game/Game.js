@@ -29,6 +29,7 @@ export class Game {
     this.combo = 0;
     this.multiplier = 1;
     this.floatingTexts = [];
+    this.guideStep = 0; // 0: move stylus, 1: trace nodes, 2: adjust scale, 3: done
 
     this.player = new Player(width / 2, height / 2);
     this.environment = new Environment(width, height);
@@ -38,6 +39,9 @@ export class Game {
       onNodeValidated: () => {
         if (this.state === GameState.PLAYING) {
           this.score += 5;
+          if (this.level === 1 && this.guideStep === 0) {
+            this.guideStep = 1;
+          }
           this.audio.playCollect();
           this.syncUI();
         }
@@ -56,6 +60,9 @@ export class Game {
             `+${bonus}  +${timeExt}s  ${this.multiplier}×`,
             '#34d399'
           );
+          if (this.level === 1 && this.guideStep < 2) {
+            this.guideStep = 2;
+          }
           this.audio.playLevelUp();
         } else {
           if (this.combo > 0) {
@@ -117,6 +124,7 @@ export class Game {
     this.combo = 0;
     this.multiplier = 1;
     this.floatingTexts = [];
+    this.guideStep = 0; // 0: move stylus, 1: trace nodes, 2: adjust scale, 3: done
 
     this.player.reset(this.bounds.width / 2, this.bounds.height / 2);
     this.pantograph.setBlueprint(this.level);
@@ -126,12 +134,24 @@ export class Game {
 
     this.spawnShard();
     this.spawnShard();
-    const droneCount = Math.min(5, 1 + this.level);
+    // Level 1 is a peaceful guided beginner stage with no hazard drones
+    const droneCount = this.level === 1 ? 0 : Math.min(5, this.level);
     for (let i = 0; i < droneCount; i++) {
       this.spawnDrone();
     }
+    this.guideStep = this.level === 1 ? 0 : 3;
 
     this.syncUI();
+  }
+
+  onGuideScaleAdjusted() {
+    if (this.level === 1 && this.guideStep === 2) {
+      this.guideStep = 3;
+      this.addFloatingText('GUIDE COMPLETE · +50', '#2dd4bf');
+      this.score += 50;
+      this.audio.playLevelUp();
+      this.syncUI();
+    }
   }
 
   returnToMenu() {
@@ -385,6 +405,29 @@ export class Game {
       ctx.shadowColor = ft.color;
       ctx.shadowBlur = 12;
       ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    }
+
+    // Gentle guided banner on peaceful Level 1
+    if (this.state === GameState.PLAYING && this.level === 1 && this.guideStep < 3) {
+      const messages = [
+        'STEP 1/3 · Drag or use WASD on the Miniature Blueprint to hit a glowing node',
+        'STEP 2/3 · Trace all nodes cleanly to earn bonus score & +time extensions',
+        'STEP 3/3 · Try adjusting the Scale slider (top-right) to enlarge the wall path!',
+      ];
+      ctx.save();
+      ctx.fillStyle = 'rgba(10, 22, 38, 0.88)';
+      ctx.strokeStyle = '#2dd4bf';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(width * 0.5 - 265, 16, 530, 32, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#e0f2fe';
+      ctx.font = '600 12px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(messages[this.guideStep], width * 0.5, 36);
       ctx.restore();
     }
   }

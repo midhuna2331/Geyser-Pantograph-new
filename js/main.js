@@ -148,6 +148,7 @@ scaleSlider.addEventListener('input', () => {
   const val = Number(scaleSlider.value);
   game.pantograph.setScale(val);
   scaleReadout.textContent = `${val.toFixed(1)}×`;
+  game.onGuideScaleAdjusted();
 });
 
 autoTraceBtn.addEventListener('click', () => {
