@@ -17,11 +17,12 @@ import { getBlueprintForLevel, pointToSegmentDistance } from './Blueprints.js';
  * movement P scaled by exact factor k.
  */
 export class PantographRig {
-  constructor({ width, height, onNodeValidated, onBlueprintComplete } = {}) {
+  constructor({ width, height, onNodeValidated, onBlueprintComplete, onHazardHit } = {}) {
     this.width = width;
     this.height = height;
     this.onNodeValidated = onNodeValidated || (() => {});
     this.onBlueprintComplete = onBlueprintComplete || (() => {});
+    this.onHazardHit = onHazardHit || (() => {});
 
     // Fixed steam-pivot anchor on the left-lower basin wall
     this.anchor = { x: 118, y: 406 };
@@ -74,6 +75,21 @@ export class PantographRig {
     this.accuracy = 100;
     this.completed = false;
     this.completionBannerTimer = 0;
+
+    // Active eruption pressure cycles (enabled on levels >= 2)
+    this.hazardsEnabled = false;
+    this.hazardCooldown = 0;
+    this.eruptions = [
+      { u: 0.34, halfWidth: 0.065, timer: 0, period: 5.4, state: 'idle' },
+      { u: 0.68, halfWidth: 0.065, timer: 2.7, period: 5.4, state: 'idle' },
+    ];
+  }
+
+  setHazardsEnabled(enabled) {
+    this.hazardsEnabled = Boolean(enabled);
+    if (!this.hazardsEnabled) {
+      for (const e of this.eruptions) e.state = 'idle';
+    }
   }
 
   setBlueprint(level) {
@@ -291,6 +307,32 @@ export class PantographRig {
       this.completionBannerTimer = Math.max(0, this.completionBannerTimer - dt);
     }
 
+    if (this.hazardCooldown > 0) {
+      this.hazardCooldown = Math.max(0, this.hazardCooldown - dt);
+    }
+
+    if (this.hazardsEnabled) {
+      const bp = this.blueprint;
+      const stylusU = (this.stylusP.x - bp.x) / bp.w;
+
+      for (const e of this.eruptions) {
+        e.timer = (e.timer + dt) % e.period;
+        if (e.timer < 2.2) e.state = 'idle';
+        else if (e.timer < 3.5) e.state = 'warning';
+        else e.state = 'erupting';
+
+        if (
+          e.state === 'erupting' &&
+          this.hazardCooldown <= 0 &&
+          (this.isDrawing || this.autoTrace) &&
+          Math.abs(stylusU - e.u) <= e.halfWidth
+        ) {
+          this.hazardCooldown = 1.1;
+          this.onHazardHit();
+        }
+      }
+    }
+
     if (this.autoTrace) {
       this.autoTime += dt * 0.95;
       const bp = this.blueprint;
@@ -311,11 +353,46 @@ export class PantographRig {
   render(ctx) {
     this.renderGiantWall(ctx);
     this.renderBlueprintTablet(ctx);
+    this.renderEruptions(ctx);
     this.renderBlueprintTargets(ctx);
     this.renderStrokes(ctx, this.miniStrokes, '#fbbf24', 2, 10, this.blueprint);
     this.renderStrokes(ctx, this.wallStrokes, '#2dd4bf', 3.6, 16, this.wall);
     this.renderArmsAndJoints(ctx);
     this.renderCompletionBanner(ctx);
+  }
+
+  renderEruptions(ctx) {
+    if (!this.hazardsEnabled) return;
+    const bp = this.blueprint;
+    const w = this.wall;
+
+    for (const e of this.eruptions) {
+      if (e.state === 'idle') continue;
+      const isErupting = e.state === 'erupting';
+      const fill = isErupting
+        ? 'rgba(249, 115, 22, 0.34)'
+        : 'rgba(251, 191, 36, 0.14)';
+      const stroke = isErupting
+        ? 'rgba(251, 113, 133, 0.85)'
+        : 'rgba(251, 191, 36, 0.55)';
+
+      // Miniature blueprint pressure band
+      const bx = bp.x + (e.u - e.halfWidth) * bp.w;
+      const bw = e.halfWidth * 2 * bp.w;
+      ctx.save();
+      ctx.fillStyle = fill;
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1.2;
+      ctx.fillRect(bx, bp.y + 2, bw, bp.h - 4);
+      ctx.strokeRect(bx, bp.y + 2, bw, bp.h - 4);
+
+      // Enlarged giant wall pressure band
+      const wx = w.x + (e.u - e.halfWidth) * w.w;
+      const ww = e.halfWidth * 2 * w.w;
+      ctx.fillRect(wx, w.y + 2, ww, w.h - 4);
+      ctx.strokeRect(wx, w.y + 2, ww, w.h - 4);
+      ctx.restore();
+    }
   }
 
   renderBlueprintTargets(ctx) {

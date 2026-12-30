@@ -80,6 +80,18 @@ export class Game {
         }
         this.syncUI();
       },
+      onHazardHit: () => {
+        if (this.state !== GameState.PLAYING) return;
+        if (this.combo > 0) {
+          this.addFloatingText('ERUPTION · COMBO RESET', '#fb7185');
+        } else {
+          this.addFloatingText('PRESSURE SURGE!', '#fb923c');
+        }
+        this.combo = 0;
+        this.multiplier = 1;
+        this.audio.playHit();
+        this.syncUI();
+      },
     });
     this.shards = [];
     this.drones = [];
@@ -128,6 +140,7 @@ export class Game {
 
     this.player.reset(this.bounds.width / 2, this.bounds.height / 2);
     this.pantograph.setBlueprint(this.level);
+    this.pantograph.setHazardsEnabled(this.level >= 2);
     this.shards = [];
     this.drones = [];
     this.particles = [];
